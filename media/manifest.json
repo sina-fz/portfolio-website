@@ -1,4 +1,28 @@
 {
+  "Progects_Imgs/Bionic Arm Simulation/body-front.png": {
+    "src": "media/bionic-arm-simulation/body-front",
+    "w": [
+      500,
+      1000,
+      1600
+    ]
+  },
+  "Progects_Imgs/Bionic Arm Simulation/body-wave.png": {
+    "src": "media/bionic-arm-simulation/body-wave",
+    "w": [
+      500,
+      1000,
+      1600
+    ]
+  },
+  "Progects_Imgs/Bionic Arm Simulation/hand-curl.png": {
+    "src": "media/bionic-arm-simulation/hand-curl",
+    "w": [
+      500,
+      1000,
+      1600
+    ]
+  },
   "Progects_Imgs/DP3_gear and frige autmation/Screenshot (163).png": {
     "src": "media/dp3-gear-and-frige-autmation/screenshot-163",
     "w": [

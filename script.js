@@ -63,19 +63,27 @@ const PROJECTS_ALL = [
     links: []
   },
   {
+    // id kept as "macbionic" so the home page list and any old links still resolve.
     id: "macbionic",
-    title: "MacBionic Arm",
-    tagline: "Embedded Lead · IEEE McMaster",
-    period: "Sep 2025 to Present",
-    summary: "Robotic arm with precise PID-controlled motion and a computer-vision pipeline that detects targets and executes grasp sequences.",
+    title: "Simulated Bionic Arm",
+    tagline: "Robotics simulation · IEEE McMaster Bionic Arm",
+    period: "Dec 2026 to Present",
+    summary: "A simulated bionic arm that copies your own arm and hand from an ordinary webcam: MediaPipe landmarks turned into joint angles, filtered, and played on a MuJoCo model tuned to hold a pose without shivering. It now mirrors both arms, both hands and the head.",
     artBg: "#ECECEC",
     artFg: "#111111",
-    coverImage: { src: "media/mac-bionic-arm/macbionic-feature", w: [500, 1000, 1024] },
+    // These are renders from the MuJoCo model itself. Swap in a capture of
+    // armsim.mirror running against a real arm once there is one.
+    coverImage: { src: "media/bionic-arm-simulation/body-front", w: [500, 1000, 1600] },
     gallery: [
-      { src: "media/mac-bionic-arm/macbionic-feature", w: [500, 1000, 1024] },
-      { src: "media/mac-bionic-arm/screenshot-2026-05-09-095851", w: [500, 1000, 1107] },
-      { src: "media/mac-bionic-arm/screenshot-2026-05-09-123707", w: [500, 1000, 1364] }
+      { src: "media/bionic-arm-simulation/body-wave", w: [500, 1000, 1600],
+        caption: "The full upper body: a moving head and a second arm, 35 controllable joints in all. The left arm is generated in code as an exact mirror of the right, so a joint means the same thing on either side." }
     ],
+    figures: {
+      approach: [
+        { src: "media/bionic-arm-simulation/hand-curl", w: [500, 1000, 1600],
+          caption: "The coupled fingers mid-curl, each given a different target. One actuator per finger drives all three links, the way a tendon-driven prosthetic finger moves." }
+      ]
+    },
     art: `
       <svg viewBox="0 0 320 240" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="240" cy="60" r="22" stroke-dasharray="3 6" opacity="0.7"/>
@@ -88,20 +96,30 @@ const PROJECTS_ALL = [
         <path d="M210 80 L228 70 M210 80 L218 95 M210 80 L228 88" stroke-linecap="round"/>
         <path d="M40 200 L40 215 L25 215 M40 215 L55 215" opacity="0.5"/>
       </svg>`,
-    tags: ["STM32", "C++", "PID Control", "OpenCV", "Computer Vision"],
-    problem: "Existing prototypes built on Arduino lacked the timing precision and control loop performance needed for reliable robotic-arm motion and target interaction.",
+    tags: ["Python", "MuJoCo", "MediaPipe", "OpenCV", "Kinematic Retargeting", "Real-Time Filtering"],
+    problem: "The Bionic Arm club needed something to learn on and demo with on any laptop, before any hardware is involved. The goal was a simulated human-like arm that copies the movement of your arms, hands and head using only a normal webcam, producing joint angles in a form that can later drive real servos. Everything that makes that hard comes from the single camera: depth is poor, landmarks jitter, the image is mirrored so left and right are easy to swap, and a laptop has to do all of it in real time.",
+    role: "This one is mine end to end so far: the arm model, the tracking pipeline, the retargeting maths, the filtering and calibration, and the check scripts that hold each phase to the model's joint contract. I am building it for the club to learn on and demo with, and it is still in progress.",
     approach: [
-      "Migrated firmware architecture from Arduino to STM32 to access higher-resolution timers and better real-time guarantees.",
-      "Designed and tuned PID control loops for joint actuation, eliminating gripper overshoot.",
-      "Built a computer-vision pipeline to detect targets, project them into the arm coordinate frame, and trigger detect-and-grasp sequences.",
-      "Led a team of 5 across firmware, mechanical, and vision subsystems."
+      "Modelled a human right arm in MuJoCo with 13 actuated joints: three at the shoulder, the elbow, forearm twist, two at the wrist, and six for the hand. The outer two links of each finger are coupled to the base link, as in tendon-driven prosthetic fingers, so one actuator curls the whole finger.",
+      "Wrote a joint contract at the top of the model that fixes the zero pose and the positive direction of every joint. The tracking side has to produce angles in exactly those conventions, and a headless check script tests reach, sag under gravity, finger coupling and signs against it.",
+      "Tracked the arm and hand with MediaPipe's pose and hand landmarkers, using world landmarks in metres rather than pixels for the angle maths, and checking handedness explicitly because the webcam image is mirrored.",
+      "Turned landmarks into joint angles: shoulder angles from the upper arm's direction in a torso frame built from the shoulders and hips, the elbow from the angle between upper arm and forearm, the wrist from the palm's direction relative to the forearm, and finger curl from the summed bend along each finger. I reordered the shoulder joints to flex before abducting, which moves the gimbal-lock blind spot from arm pointing forward to arm straight out sideways, and near it the last good value is held.",
+      "Split the live loop across two threads: camera, MediaPipe, retargeting and filtering in the background at roughly 15 to 25 Hz, physics and rendering on the main thread at about 60 Hz, always chasing the newest target so the arm moves smoothly even though tracking is slower. Every joint passes through a One-Euro filter, a range clamp and a speed limit, and the arm holds its last pose when tracking drops out.",
+      "Added calibration: hold still and it measures each joint's jitter to set that joint's smoothing, then open your hand and make a fist so the finger range fits the person in front of the camera."
+    ],
+    results: [
+      "Retargeting is checked with a round trip through the robot's own kinematics: pose the model, generate the landmarks that pose would produce, run them back through the retargeter and compare. Arm, wrist and fingers come back exact.",
+      "Retuning the joints for near-critical damping and adding gravity compensation cut overshoot on small target steps from as much as 44% to under 2%, so the arm stopped shivering while it tracked. The model checks now include an overshoot test to keep it there.",
+      "The left arm is generated in code as a mirror of the right, and the model check confirms the two sides match to 0.000 mm, so every joint means the same thing on either side.",
+      "Limits worth naming: a single camera gives poor depth, so some angles, shoulder rotation especially, are approximate. Nothing here has driven hardware yet; the serial bridge to real servos and motion record and replay are the next phase."
     ],
     impact: [
-      "Significantly improved motion precision and repeatability over the Arduino baseline.",
-      "Established a clean firmware architecture for future iteration."
+      "The joint contract is what let the phases be built separately: the model, the tracking and the retargeting each answer to one written agreement, and the checks hold every part to it.",
+      "The pipeline's output is just a set of named joint angles, so the same stream can go over serial to an Arduino or ESP32 driving servos. That is the bridge from this simulation to the club's physical arm.",
+      "Grew it from one arm to both arms, both hands and the head, 35 controllable joints in all, with tracking moved to MediaPipe's single Holistic model for body, hands and face."
     ],
-    links: [{ label: "GitHub", url: "https://github.com/sina-fz" }],
-    categories: ["embedded", "mechanical", "software"]
+    links: [{ label: "GitHub", url: "https://github.com/sina-fz/robotic-arm-hand-tracking" }],
+    categories: ["software"]
   },
   {
     id: "hackme",
